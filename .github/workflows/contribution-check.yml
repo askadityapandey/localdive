@@ -1,0 +1,32 @@
+name: Contribution checks
+on:
+  push:
+    branches: ['validation/**']
+permissions:
+  contents: read
+jobs:
+  config:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.13']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      NO_COLOR: '1'
+      FORCE_COLOR: '0'
+      TERM: dumb
+      UV_NO_SYNC: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --no-dev
+      - run: uv pip install pytest ruff pytest-qt PySide6-Essentials
+      - run: uv run --no-sync pytest -q tests/overlay
+      - run: uv run --no-sync ruff check src/localdive/overlay tests/overlay
+      - run: uv run --no-sync python scripts/check_docs.py
+
